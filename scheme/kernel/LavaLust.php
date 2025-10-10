@@ -155,8 +155,11 @@ function &lava_instance()
 }
 $performance->stop('lavalust');
 
-// Handle the request
-$url = $router->sanitize_url(str_replace($_SERVER['SCRIPT_NAME'], '', $_SERVER['PHP_SELF']));
-$method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper($_SERVER['REQUEST_METHOD']) : '';
+// Handle the request - Get the URL and method
+$url = isset($_SERVER['REQUEST_URI']) ? parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) : '/';
+$method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper($_SERVER['REQUEST_METHOD']) : 'GET';
+
+// Sanitize and initiate the router
+$url = $router->sanitize_url($url);
 $router->initiate($url, $method);
 ?>

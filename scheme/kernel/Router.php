@@ -64,8 +64,26 @@ class Router
      */
     public function sanitize_url($url)
     {
-        $url = rtrim($url, '/');
+        // Ensure URL is a string
+        $url = (string) $url;
+        
+        // Don't remove trailing slash for root URL
+        if ($url !== '/') {
+            $url = rtrim($url, '/');
+        }
+        
+        // If URL is empty after trimming, make it root
+        if (empty($url)) {
+            $url = '/';
+        }
+        
+        // Sanitize URL
         $url = filter_var($url, FILTER_SANITIZE_URL);
+        
+        // Ensure URL starts with /
+        if (empty($url) || $url[0] !== '/') {
+            $url = '/' . $url;
+        }
 
         return $url;
     }
@@ -254,6 +272,11 @@ class Router
      */
     private function convert_to_regex_pattern($url, $constraints)
     {
+        // If the URL has no parameters, escape it for exact matching
+        if (strpos($url, '{') === false) {
+            return '#^' . preg_quote($url, '#') . '$#';
+        }
+        
         $pattern = preg_replace_callback('/\{([^\/]+)\}/', function ($matches) use ($constraints) {
             $param = $matches[1];
             if (isset($constraints[$param])) {
@@ -261,6 +284,7 @@ class Router
             }
             return '([^\/]+)';
         }, $url);
+        
         return '#^' . $pattern . '$#';
     }
 
@@ -341,22 +365,26 @@ class Router
      */
     public function initiate($url, $method)
     {
-        //check for invalid chars
+        // Check for invalid characters
         $url_segments = explode('/', $url);
         array_shift($url_segments);
         foreach($url_segments as $uri)
         {
-            if (! preg_match('/^['.config_item('permitted_uri_chars').']+$/i', $uri))
+            if (!empty($uri) && ! preg_match('/^['.config_item('permitted_uri_chars').']+$/i', $uri))
             {
                 show_error('400 Bad Request', 'The URI you submitted has disallowed characters.', 'error_general', 400);
             }
         }
+        
+        // Try to match routes
         foreach ($this->routes as $route) {
             if (strtoupper($route['method']) === strtoupper($method) && $this->url_matches_route($url, $route)) {
                 $this->execute_callback($url, $route);
                 return;
             }
         }
+        
+        // No route matched - show 404
         empty(config_item('404_override')) ? show_404() : show_404('', '', config_item('404_override'));
     }
 

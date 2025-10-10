@@ -141,6 +141,16 @@ class Pagination
     {
         $this->theme = $theme;
         switch ($theme) {
+            case 'github':
+                $this->classes = [
+                    'nav'    => '',
+                    'ul'     => 'pagination',
+                    'li'     => 'page-item',
+                    'a'      => 'page-link',
+                    'active' => 'active',
+                    'disabled' => 'disabled'
+                ];
+                break;
             case 'bootstrap':
                 $this->classes = [
                     'nav'    => 'd-flex justify-content-center',
@@ -257,22 +267,50 @@ class Pagination
      */
     public function paginate()
     {
-        if (empty($this->page_array['pages'])) return '';
-
-        $html = '<nav class="'.$this->classes['nav'].'"><ul class="'.$this->classes['ul'].'">';
-
-        $html .= $this->build_link(1, $this->first_link);
-        $html .= $this->build_link($this->page_array['previous'], $this->prev_link);
-
-        foreach ($this->page_array['pages'] as $page) {
-            $active = ($page == $this->page_array['current']) ? $this->classes['active'] : '';
-            $html .= $this->build_link($page, $page, $active);
+        if (empty($this->page_array['pages'])) {
+            return '';
         }
-
-        $html .= $this->build_link($this->page_array['next'], $this->next_link);
-        $html .= $this->build_link($this->page_array['last'], $this->last_link);
-
-        $html .= '</ul></nav>';
+    
+        $html = '<nav class="'.$this->classes['nav'].'">';
+    
+        if ($this->theme === 'github') {
+            // Previous link
+            $prev_disabled = ($this->page_array['current'] == 1) ? $this->classes['disabled'] : '';
+            $html .= $this->build_link($this->page_array['previous'], $this->prev_link, $prev_disabled);
+    
+            // Page links
+            foreach ($this->page_array['pages'] as $page) {
+                $active = ($page == $this->page_array['current']) ? $this->classes['active'] : '';
+                $html .= $this->build_link($page, $page, $active);
+            }
+    
+            // Next link
+            $next_disabled = ($this->page_array['current'] == $this->page_array['last']) ? $this->classes['disabled'] : '';
+            $html .= $this->build_link($this->page_array['next'], $this->next_link, $next_disabled);
+        } else {
+            $html .= '<ul class="'.$this->classes['ul'].'">';
+    
+            if (!empty($this->first_link)) {
+                $html .= $this->build_link(1, $this->first_link);
+            }
+    
+            $html .= $this->build_link($this->page_array['previous'], $this->prev_link);
+    
+            foreach ($this->page_array['pages'] as $page) {
+                $active = ($page == $this->page_array['current']) ? $this->classes['active'] : '';
+                $html .= $this->build_link($page, $page, $active);
+            }
+    
+            $html .= $this->build_link($this->page_array['next'], $this->next_link);
+    
+            if (!empty($this->last_link)) {
+                $html .= $this->build_link($this->page_array['last'], $this->last_link);
+            }
+    
+            $html .= '</ul>';
+        }
+    
+        $html .= '</nav>';
         return $html;
     }
 
@@ -287,8 +325,15 @@ class Pagination
     protected function build_link($page, $label, $active_class = '')
     {
         $url = site_url($this->page_array['url'].$this->page_delimiter.$page);
-        return '<li class="'.$this->classes['li'].'">
-                    <a class="'.$this->classes['a'].' '.$active_class.'" href="'.$url.'">'.$label.'</a>
-                </li>';
+        
+        if ($this->theme === 'github') {
+            $class = $this->classes['a'] . ' ' . $active_class;
+            if (strpos($active_class, $this->classes['disabled']) !== false) {
+                return '<span class="'.$class.'">'.$label.'</span>';
+            }
+            return '<a class="'.$class.'" href="'.$url.'">'.$label.'</a>';
+        } else {
+            return '<li class="'.$this->classes['li'].'"><a class="'.$this->classes['a'].' '.$active_class.'" href="'.$url.'">'.$label.'</a></li>';
+        }
     }
 }
