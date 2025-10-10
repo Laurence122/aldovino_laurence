@@ -6,7 +6,7 @@ class UsersController extends Controller {
     {
         parent::__construct();
         $this->call->library('session');
-        $this->call->library('auth');
+        $this->call->library('auth', ['ci' => $this]);
         $this->call->model('UsersModel');
         $this->call->library('pagination');
     }
@@ -42,18 +42,21 @@ class UsersController extends Controller {
             'last_link'      => '',
             'next_link'      => 'Next',
             'prev_link'      => 'Previous',
-            'page_delimiter' => '/'
+            'page_delimiter' => '/',
+            'reuse_query_string' => true
         ]);
         $this->pagination->set_theme('github');
         $this->pagination->initialize($total_rows, $records_per_page, $page, 'users/index');
         $data['page'] = $this->pagination->paginate();
+
+        $data['auth'] = $this->auth;
 
         $this->call->view('users/index', $data);
     }
 
     public function create()
     {
-        if (!$this->auth->is_logged_in() || !$this->auth->has_role('admin')) {
+        if (!$this->auth->is_logged_in() || !$this->auth->is_admin()) {
             redirect('/auth/login');
             exit;
         }
@@ -62,7 +65,18 @@ class UsersController extends Controller {
             $username = $this->io->post('username');
             $email = $this->io->post('email');
             $password = $this->io->post('password');
-            $role = $this->io->post('role') ?: 'user';
+            $role_in = $this->io->post('role');
+            
+            $role = 'user';
+            if ($this->auth->is_admin()) {
+                switch ($role_in) {
+                    case 'admin':
+                        $role = 'admin';
+                        break;
+                    default:
+                        $role = 'user';
+                }
+            }
 
             $data = [
                 'username' => $username,
@@ -97,21 +111,30 @@ class UsersController extends Controller {
         }
 
         if ($this->io->method() === 'post') {
-            $username = $this->io->post('username');
-            $email = $this->io->post('email');
+            $update_data = [];
 
-            $update_data = [
-                'username' => $username,
-                'email' => $email
-            ];
+            if ($this->io->post('username')) {
+                $update_data['username'] = $this->io->post('username');
+            }
 
-            if ($this->auth->has_role('admin')) {
-                $role = $this->io->post('role');
-                $password = $this->io->post('password');
-                $update_data['role'] = $role;
+            if ($this->io->post('email')) {
+                $update_data['email'] = $this->io->post('email');
+            }
 
-                if (!empty($password)) {
-                    $update_data['password'] = password_hash($password, PASSWORD_DEFAULT);
+            if ($this->auth->is_admin()) {
+                if ($this->io->post('role')) {
+                    $role_in = $this->io->post('role');
+                    switch ($role_in) {
+                        case 'admin':
+                            $update_data['role'] = 'admin';
+                            break;
+                        default:
+                            $update_data['role'] = 'user';
+                    }
+                }
+
+                if ($this->io->post('password')) {
+                    $update_data['password'] = password_hash($this->io->post('password'), PASSWORD_DEFAULT);
                 }
             }
 
@@ -122,24 +145,34 @@ class UsersController extends Controller {
             }
         } else {
             $data['user'] = $user;
-            $data['is_admin'] = $this->auth->has_role('admin');
+            $data['is_admin'] = $this->auth->is_admin();
             $this->call->view('users/update', $data);
         }
     }
 
     public function delete($id)
     {
-        if (!$this->auth->is_logged_in() || !$this->auth->has_role('admin')) {
+        if (!$this->auth->is_logged_in()) {
             redirect('/auth/login');
             exit;
         }
-
-        if ($this->UsersModel->soft_delete($id)) {
+    
+        $user_to_delete = $this->UsersModel->get_user_by_id($id);
+    
+        if (!$user_to_delete) {
             redirect('/users');
-        } else {
-            $data['error'] = 'Failed to delete user.';
-            $this->call->view('users/index', $data);
+            return;
         }
+    
+        $can_delete = $this->auth->is_admin() || ($this->session->userdata('id') == $id);
+    
+        if (!$can_delete) {
+            redirect('/users');
+            return;
+        }
+    
+        $this->UsersModel->delete($id);
+        redirect('/users');
     }
 
     public function register()
@@ -178,38 +211,6 @@ class UsersController extends Controller {
         }
 
         $this->call->view('auth/login', ['error' => $error]);
-    }
-
-    public function dashboard($page = 1)
-    {
-        if (!$this->auth->is_logged_in()) {
-            redirect('/auth/login');
-            exit;
-        }
-
-        $q = '';
-        if (isset($_GET['q']) && !empty($_GET['q'])) {
-            $q = trim($this->io->get('q'));
-        }
-
-        $records_per_page = 10;
-
-        $users_data = $this->UsersModel->page($q, $records_per_page, $page);
-        $data['users'] = $users_data['records'];
-        $total_rows = $users_data['total_rows'];
-
-        $this->pagination->set_options([
-            'first_link'     => '',
-            'last_link'      => '',
-            'next_link'      => 'Next',
-            'prev_link'      => 'Previous',
-            'page_delimiter' => '/'
-        ]);
-        $this->pagination->set_theme('github');
-        $this->pagination->initialize($total_rows, $records_per_page, $page, 'users/dashboard');
-        $data['page'] = $this->pagination->paginate();
-
-        $this->call->view('users/dashboard', $data);
     }
 
     public function logout()

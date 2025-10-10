@@ -1,126 +1,141 @@
+<?php defined('PREVENT_DIRECT_ACCESS') OR exit('No direct script access allowed'); ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Create User</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-
+  <title>Create User · GitHub Style</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <style>
     * {
       margin: 0;
       padding: 0;
       box-sizing: border-box;
-      font-family: "Poppins", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
     }
 
     body {
+      background-color: #f6f8fa;
       display: flex;
-      justify-content: center;
+      flex-direction: column;
       align-items: center;
       min-height: 100vh;
+      padding-top: 2rem;
+    }
+
+    .container {
+      width: 90%;
+      max-width: 500px;
+    }
+
+    .form-container {
       background: #ffffff;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      padding: 1.5rem;
     }
 
-    .create-user {
-      width: 420px;
-      padding: 40px;
-      background: #f8fbff;
-      border: 1px solid #dce7f7;
-      border-radius: 15px;
-      box-shadow: 0 4px 20px rgba(0, 60, 255, 0.1);
-    }
-
-    .create-user h2 {
-      text-align: center;
-      font-size: 2em;
+    .form-header h1 {
+      font-size: 1.5rem;
       font-weight: 600;
-      margin-bottom: 25px;
-      color: #0b56d0;
+      color: #24292f;
+      text-align: center;
+      margin-bottom: 1.5rem;
     }
 
-    .inputBox {
-      margin-bottom: 20px;
+    .form-group {
+      margin-bottom: 1rem;
     }
 
-    .inputBox input {
+    .form-group label {
+      display: block;
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+      font-size: 0.9rem;
+    }
+
+    .form-control {
       width: 100%;
-      padding: 14px 15px;
-      font-size: 1em;
-      color: #333;
-      background: #ffffff;
-      border: 1px solid #cfd9eb;
-      border-radius: 8px;
+      padding: 8px 12px;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      background-color: #f6f8fa;
+      transition: all 0.2s;
+      font-size: 0.9rem;
+    }
+
+    .form-control:focus {
       outline: none;
-      transition: all 0.3s ease;
+      border-color: #0969da;
+      box-shadow: 0 0 0 3px rgba(9, 105, 218, 0.3);
+      background-color: #ffffff;
     }
 
-    .inputBox input:focus {
-      border-color: #0b56d0;
-      box-shadow: 0 0 5px rgba(11, 86, 208, 0.3);
-    }
-
-    .inputBox input::placeholder {
-      color: #888;
-    }
-
-    button {
+    .btn {
+      display: block;
       width: 100%;
-      padding: 14px;
-      border: none;
-      background: #0b56d0;
-      color: #fff;
-      font-size: 1.1em;
-      font-weight: 600;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: 0.3s ease;
-      text-transform: uppercase;
-    }
-
-    button:hover {
-      background: #0948b0;
-      box-shadow: 0 4px 12px rgba(11, 86, 208, 0.25);
-    }
-
-    .link-wrapper {
       text-align: center;
-      margin-top: 15px;
+      background-color: #2da44e;
+      border: 1px solid rgba(27, 31, 35, 0.15);
+      color: white;
+      padding: 10px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s;
+      font-weight: 500;
+      font-size: 0.9rem;
     }
 
-    .link-wrapper a {
-      font-size: 0.95em;
-      color: #0b56d0;
-      text-decoration: none;
-      transition: 0.3s;
+    .btn:hover {
+      background-color: #2c974b;
+    }
+    
+    .home-link {
+        display: block;
+        text-align: center;
+        margin-top: 1.5rem;
+        color: #0969da;
+        text-decoration: none;
+        font-size: 0.9rem;
+    }
+    
+    .home-link:hover {
+        text-decoration: underline;
     }
 
-    .link-wrapper a:hover {
-      text-decoration: underline;
-      color: #063a8a;
-    }
   </style>
 </head>
 <body>
-
-  <div class="create-user">
-    <h2>Create User</h2>
-    <form method="POST" action="<?= site_url('users/create'); ?>">
-      <div class="inputBox">
-        <input type="text" name="username" placeholder="Username" required value="<?= isset($username) ? html_escape($username) : '' ?>">
+  <div class="container">
+    <div class="form-container">
+      <div class="form-header">
+        <h1>Create User</h1>
       </div>
-
-      <div class="inputBox">
-        <input type="email" name="email" placeholder="Email" required value="<?= isset($email) ? html_escape($email) : '' ?>">
-      </div>
-
-      <button type="submit">Create User</button>
-    </form>
-
-    <div class="link-wrapper">
-      <a href="<?= site_url('/users'); ?>">Return to Home</a>
+      <form action="<?= site_url('users/create') ?>" method="POST">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" class="form-control" required>
+        </div>
+        <div class="form-group">
+            <label for="role">Role</label>
+            <select id="role" name="role" class="form-control" required>
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+            </select>
+        </div>
+        
+        <button type="submit" class="btn">Create User</button>
+      </form>
     </div>
+    <a href="<?= site_url('/users') ?>" class="home-link">Return to Home</a>
   </div>
-
 </body>
 </html>

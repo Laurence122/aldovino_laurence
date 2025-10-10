@@ -166,6 +166,12 @@
       text-decoration: underline;
     }
     
+    .action-links .disabled {
+        color: #8c959f;
+        pointer-events: none;
+        cursor: default;
+    }
+
     .footer {
       text-align: center;
       margin-top: 2rem;
@@ -264,7 +270,11 @@
                 <td><?= htmlspecialchars($user['role']); ?></td>
                 <td class="action-links">
                   <a href="<?= site_url('users/update/' . $user['id']) ?>">Edit</a>
-                  <a href="<?= site_url('users/delete/' . $user['id']) ?>" onclick="return confirm('Are you sure?')">Delete</a>
+                  <?php if ($auth->is_admin() || $logged_in_user['id'] == $user['id']): ?>
+                    <a href="<?= site_url('users/delete/' . $user['id']) ?>">Delete</a>
+                  <?php else: ?>
+                    <a href="#" class="disabled" title="You do not have permission to delete this user.">Delete</a>
+                  <?php endif; ?>
                 </td>
               </tr>
             <?php endforeach; ?>
