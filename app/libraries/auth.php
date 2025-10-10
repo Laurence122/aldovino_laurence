@@ -89,6 +89,11 @@ class Auth {
         return $this->_lava->session->userdata('role') === $role;
     }
 
+    public function is_admin()
+    {
+        return $this->has_role('admin');
+    }
+
     /*
      * Logout user
      *
